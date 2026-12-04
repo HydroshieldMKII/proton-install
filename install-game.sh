@@ -1,23 +1,17 @@
 #!/usr/bin/env bash
 #
 # Run a Windows game installer in a throwaway Steam Proton prefix.
-# The prefix is deleted afterwards; only what the installer wrote into
-# GAMES_DIR stays.
 
 set -euo pipefail
 
-# ── Settings ────────────────────────────────────────────────────────────────
-
 STEAM_ROOT="$HOME/.local/share/Steam"
 PROTON_VERSION="GE-Proton11-16-x86_64"
-GAMES_DIR="$HOME/Games"                    # must be inside $HOME (see Z: below)
-CACHE_DIR="$HOME/.cache/proton-installers" # prefixes and the installer log
+GAMES_DIR="$HOME/Games"
+CACHE_DIR="$HOME/.cache/proton-installers"
 
-# Size of the installer window. "auto" follows the GNOME display scale, or
-# force a DPI:  100%=96  125%=120  150%=144  175%=168  200%=192  250%=240
+# "auto" follows the desktop scale, or set a DPI:
+# 100%=96  125%=120  150%=144  175%=168  200%=192  250%=240
 WINE_DPI="auto"
-
-# ── Output ──────────────────────────────────────────────────────────────────
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
     DIM=$'\e[2m' RED=$'\e[31m' GREEN=$'\e[32m' YELLOW=$'\e[33m' OFF=$'\e[0m'
@@ -31,7 +25,6 @@ ok()   { printf '%s✓%s %s\n' "$GREEN" "$OFF" "$*"; }
 warn() { printf '%s!%s %s\n' "$YELLOW" "$OFF" "$*" >&2; }
 die()  { printf '%s✗%s %s\n' "$RED" "$OFF" "$*" >&2; exit 1; }
 
-# /home/me/Games -> ~/Games
 short() { printf '%s' "${1/#"$HOME"/\~}"; }
 
 usage() {
@@ -45,13 +38,10 @@ Settings are at the top of $(short "$(realpath "$0")").
 EOF
 }
 
-# ── Settings checks ─────────────────────────────────────────────────────────
-
 # Valve runners live in steamapps/common, third-party builds (GE-Proton, Tkg)
 # in compatibilitytools.d.
 PROTON_BASES=("$STEAM_ROOT/steamapps/common" "$STEAM_ROOT/compatibilitytools.d")
 
-# Sets PROTON and WINESERVER; both stay empty when PROTON_VERSION is not installed.
 find_proton() {
     PROTON="" WINESERVER=""
     local base
@@ -75,13 +65,12 @@ installed_protons() {
     [ -n "$found" ] || echo "    (none)"
 }
 
-# Prints the DPI to use. "auto" reads Xft.dpi, which GNOME keeps in sync with
-# the display scale; Wine itself always starts at 96.
+# Wine always starts at 96; Xft.dpi carries the desktop scale.
 wine_dpi() {
     local dpi="$WINE_DPI"
     if [ "$dpi" = auto ]; then
         dpi="$(xrdb -query 2>/dev/null | awk '$1 == "Xft.dpi:" { print int($2); exit }' || true)"
-        (( ${dpi:-0} >= 96 )) || dpi=96   # no xrdb, or nothing sensible in it
+        (( ${dpi:-0} >= 96 )) || dpi=96
     fi
     printf '%s' "$dpi"
 }
@@ -103,8 +92,6 @@ check_settings() {
     dpi="$(wine_dpi)"
     (( dpi >= 96 && dpi <= 480 )) || die "WINE_DPI out of range (96-480): $dpi"
 }
-
-# ── --killall ───────────────────────────────────────────────────────────────
 
 killall_installers() {
     find_proton
@@ -129,8 +116,6 @@ killall_installers() {
     ok "Stopped all installers, cleaned $(short "$CACHE_DIR")"
 }
 
-# ── Install ─────────────────────────────────────────────────────────────────
-
 proton()     { "$PROTON" run "$@" >>"$LOG" 2>&1; }
 wineserver() { WINEPREFIX="$PFX" "$WINESERVER" "$@" 2>/dev/null; }
 
@@ -142,7 +127,7 @@ copy_to_clipboard() {
 cleanup() {
     wineserver -k || true
     rm -rf "$STEAM_COMPAT_DATA_PATH"
-    rmdir "$DEST" 2>/dev/null || true   # only goes away if nothing was installed
+    rmdir "$DEST" 2>/dev/null || true
 }
 
 install_game() {
@@ -205,8 +190,6 @@ install_game() {
     [ "$rc" -eq 0 ] || warn "Installer exit code $rc, see $(short "$LOG")"
     ok "Installed in $(short "$DEST") ($(du -sh "$DEST" | cut -f1))"
 }
-
-# ── Main ────────────────────────────────────────────────────────────────────
 
 case "${1:-}" in
     "")          usage >&2; exit 2 ;;

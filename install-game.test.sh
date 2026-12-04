@@ -13,8 +13,6 @@ PASSED=0 FAILED=0
 HOMES=()
 trap 'rm -rf "${HOMES[@]}"' EXIT
 
-# ── Fake environment ────────────────────────────────────────────────────────
-
 # Builds a fresh fake home in $H: a Steam folder with a stub Proton, and an
 # installer at $H/dl/Cool Game/setup.exe.
 new_home() {
@@ -59,8 +57,6 @@ with_setting() {
     sed "s|^$1=.*|$1=\"$2\"|" "$SCRIPT" >"$SCRIPT_COPY"
 }
 
-# ── Assertions ──────────────────────────────────────────────────────────────
-
 check() {  # check <description> <command...>
     local what="$1"; shift
     if "$@"; then
@@ -76,8 +72,6 @@ no_prefix() { ! compgen -G "$H/.cache/proton-installers/pfx.*" >/dev/null; }
 missing()   { [ ! -e "$1" ]; }
 
 t() { echo "$1"; unset SCRIPT_COPY ANSWER; new_home; }
-
-# ── Tests ───────────────────────────────────────────────────────────────────
 
 t "usage"
 run -- ;                check "no arguments exits 2"      rc_is 2

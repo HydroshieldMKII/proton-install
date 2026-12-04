@@ -1,78 +1,48 @@
 # proton-install
 
-Run a Windows game installer in a throwaway Steam Proton prefix. Useful for DRM-free installers (GOG, old discs) that you want on disk before adding them to Steam as a non-Steam game.
-
-The prefix is deleted when the installer closes. Only the game files stay, in `~/Games/<game name>`.
+Run a Windows game installer in a throwaway Steam Proton prefix. For DRM-free installers (GOG, old discs) you want on disk before adding them to Steam as a non-Steam game.
 
 ## Requirements
 
-- Steam, with at least one Proton runner installed
+- Steam with a Proton runner
 - `bash`
-- Optional: `wl-copy` (wl-clipboard) to get the install path on the clipboard, `xrdb` to match the installer window to your display scale
+- Optional: `wl-clipboard` (copies the install path), `xrdb` (DPI detection)
 
-## Install
+## Setup
 
 ```sh
 curl -O https://raw.githubusercontent.com/HydroshieldMKII/proton-install/main/install-game.sh
 chmod +x install-game.sh
 ```
 
-Set `PROTON_VERSION` at the top of the script, then test your settings:
+Set `PROTON_VERSION` at the top of the script, then validate:
 
 ```sh
 ./install-game.sh --check
 ```
 
-```
-  Proton     ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-x86_64/proton
-  Games      ~/Games
-  Cache      ~/.cache/proton-installers
-  DPI        192 (auto)
-✓ Settings look good
-```
-
-If the Proton version is not installed, the error lists the ones that are. Use a printed name as `PROTON_VERSION`.
-
-To get another version, install [Valve's Proton](https://github.com/ValveSoftware/Proton) from your Steam library with the type filter set to Tools, or unpack a third-party build like [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom/releases) into `compatibilitytools.d/`.
+A wrong version lists the installed runners.
 
 ## Usage
 
 ```sh
-./install-game.sh ~/Downloads/MyGame/setup.exe            # game name: MyGame
-./install-game.sh ~/Downloads/setup.exe "My Game"         # game name given
-./install-game.sh --check                                 # test the settings
-./install-game.sh --killall                               # stop all installers, delete prefixes
+./install-game.sh path/to/setup.exe [game name]
+./install-game.sh --killall
 ```
 
-The game name defaults to the folder that holds the installer. The script shows what it will do and waits for confirmation:
+The game name defaults to the installer's parent folder. When the installer asks for a destination, paste the printed `Z:\...` path.
 
-```
-  Game       MyGame
-  Installer  ~/Downloads/MyGame/setup.exe
-  Proton     GE-Proton11-16-x86_64, 192 dpi
-  Folder     ~/Games/MyGame
-
-Proceed? [Y/n]
-› Creating prefix
-› Running installer, install into Z:\Games\MyGame (copied, just paste)
-✓ Installed in ~/Games/MyGame (4.2G)
-```
-
-When the installer asks where to install, paste the `Z:\Games\MyGame` path. Inside the installer, `Z:` is your home folder.
-
-If nothing ends up in the game folder, the script says so and exits with an error. Wine's output is kept in `~/.cache/proton-installers/install.log`.
+`--killall` stops running installers and deletes leftover prefixes.
 
 ## Configuration
 
-Edit the variables at the top of the script:
-
-| Variable | Default | Notes |
-| --- | --- | --- |
-| `STEAM_ROOT` | `$HOME/.local/share/Steam` | Steam's data directory. Flatpak Steam uses `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`. |
-| `PROTON_VERSION` | `GE-Proton11-16-x86_64` | Must match the runner's directory name exactly, spaces included. |
-| `GAMES_DIR` | `$HOME/Games` | Where installed games land. Must be inside `$HOME`. |
-| `CACHE_DIR` | `$HOME/.cache/proton-installers` | Holds the throwaway prefixes and the installer log. Prefixes are deleted when the script exits, or by `--killall` if anything survives. |
-| `WINE_DPI` | `auto` | Installer window scaling. `auto` follows the desktop scale (`Xft.dpi`, which GNOME keeps up to date), or 96 if that cannot be read. Set a number to force one: 96 is 100%, 144 is 150%, 192 is 200%. |
+| Variable | Notes |
+| --- | --- |
+| `STEAM_ROOT` | Flatpak Steam: `~/.var/app/com.valvesoftware.Steam/.local/share/Steam` |
+| `PROTON_VERSION` | Runner directory name, exact |
+| `GAMES_DIR` | Install destination. Must be inside `$HOME` |
+| `CACHE_DIR` | Temporary prefixes and `install.log` |
+| `WINE_DPI` | `auto`, or a fixed DPI (96 = 100%) |
 
 ## Tests
 
@@ -80,4 +50,4 @@ Edit the variables at the top of the script:
 ./install-game.test.sh
 ```
 
-The tests run the script against a fake home folder with a stub Proton, so nothing real is launched or changed.
+Runs against a stub Proton in a temporary home.
